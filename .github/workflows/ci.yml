@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  core:
+    name: Lint + core tests
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install tools
+        run: python -m pip install ruff chardet
+      - name: Lint
+        run: ruff check src tests
+      - name: Byte-compile (catches syntax errors in the GTK modules too)
+        run: python -m compileall -q src
+      - name: Unit tests (GTK-free core; the GTK smoke tests skip here)
+        run: PYTHONPATH=src python -m unittest discover -s tests -t .
+
+  gtk-smoke:
+    name: GTK smoke tests (Xvfb)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK 4, GtkSourceView 5 and a virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb python3-gi gir1.2-gtk-4.0 gir1.2-gtksource-5 python3-chardet
+      - name: Run the smoke tests under Xvfb
+        # System python: PyGObject comes from apt. REQUIRE_GTK makes a missing GTK a
+        # failure instead of a silent skip.
+        run: >
+          xvfb-run -a env GTK_A11Y=none GSETTINGS_BACKEND=memory REQUIRE_GTK=1 PYTHONPATH=src
+          /usr/bin/python3 -m unittest tests.test_gtk_smoke -v

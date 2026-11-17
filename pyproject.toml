@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pynotepad"
+version = "0.3.0"
+description = "A fast, no-nonsense Notepad-style text editor for Linux (Python + GTK 4)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["editor", "notepad", "gtk", "text-editor"]
+classifiers = [
+    "Environment :: X11 Applications :: GTK",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Editors",
+]
+# PyGObject, GTK 4 and GtkSourceView 5 come from the system (apt), not from PyPI.
+dependencies = []
+
+[project.optional-dependencies]
+detect = ["chardet>=5"]          # better encoding detection for legacy files
+dev = ["ruff>=0.5", "pytest>=7"]
+
+[project.scripts]
+pynotepad = "pynotepad.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
