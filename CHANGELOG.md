@@ -1,34 +1,15 @@
 # Changelog
 
-## 0.3.0
-- **Unsaved tabs survive a normal quit** (Notepad-style): quitting no longer nags; modified
-  tabs, including untitled ones, are parked in the recovery store and come back in the same
-  order on the next launch. Turn it off with *View > Remember Unsaved Tabs on Quit* or
-  `keep_unsaved_on_quit: false` to get the old "save changes?" prompts. If a snapshot can't be
-  written, the app falls back to prompting instead of losing work.
-- **Detects files changed on disk** when the window gets focus or you switch tabs: unmodified tabs
-  reload silently (cursor kept); tabs with unsaved edits ask *Keep My Version / Reload from Disk*;
-  deleted files turn the tab "modified" so closing it asks first.
-- **Headless GTK smoke tests** (`make smoke`, 30+ tests under Xvfb) and a CI job that runs them.
-  CI fails, rather than skips, if GTK is missing.
-- **Fixed:** quitting could leave the window open. GTK ignores `close()` called from inside the
-  `close-request` handler, which the 0.2.0 "nothing to save" path did. Closing now runs from an
-  idle callback.
-- Recovery snapshot ids are validated (they become file names); session files record
-  untitled tabs and exact snapshot ids (format version 2, version 1 files still load).
+All notable changes to **Slate** are documented in this file.
 
-## 0.2.0
-- Restructured into a proper package (`src/pynotepad`) with tests, CI and packaging.
-- Tabs (`Gtk.Notebook`), drag-and-drop to open files, single-instance behaviour.
-- Session restore: open files, active tab and cursor positions come back on launch.
-- Settings in `~/.config/pynotepad/settings.json` (zoom, word wrap, theme, status bar,
-  window size, autosave interval).
-- Highlight all matches and live match counter in the find bar; match-case option.
-- Autosave to a recovery store; unsaved work is restored after a crash.
-- Encoding detection: BOMs, UTF-8, optional `chardet`, Windows-1252, ISO-8859-1.
-  Original encoding, BOM and line endings are preserved on save.
-- Atomic saves (write to a temp file, then rename) that keep file permissions.
-- Notepad classics: F5 time/date, toggleable status bar, Go To Line, zoom.
+## [1.0.0] - 2026-12-20
 
-## 0.1.0
-- Single-file prototype.
+Initial public release of **Slate**, a fast, no-nonsense plain-text editor for Linux (GTK 4 + GtkSourceView 5).
+
+### Highlights
+- **Headerbar tabs:** Tabs sit on the same line as the window close button, with drag-to-reorder, middle-click to close, `Ctrl+Tab` / `Ctrl+Shift+Tab` cycling, drag-and-drop to open, and single-instance CLI (`slate file`).
+- **Session & crash recovery:** Open files, tab order, and cursor positions are restored on launch; unsaved tabs (including untitled ones) are snapshotted periodically and on quit so work is never lost.
+- **Formatting & typography:** **Format > Font...** picker (family, weight, size saved in `settings.json`), Bold (`Ctrl+B`), Italic (`Ctrl+I`), Underline (`Ctrl+U`), Strikethrough, word wrap, zoom (`Ctrl +/-/0`), and dark mode.
+- **Find / Replace & utilities:** Live match count, highlight all matches, `F3` / `Shift+F3` navigation, Replace All (single undo step), Go To Line (`Ctrl+G`), Time/Date (`F5`), Print (`Ctrl+P`), and New Window (`Ctrl+Shift+N`).
+- **Safe file & encoding handling:** Atomic saves, external change detection, and automatic encoding/BOM/line-ending preservation.
+- **Cross-distro packaging:** `.deb` package (`slate_1.0.0_all.deb`) with `.desktop` integration and `slate` PNG icon, plus Flatpak manifest (`packaging/org.slate.Slate.yml`).
