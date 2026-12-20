@@ -9,6 +9,8 @@ from . import paths
 from .storage import read_json, write_json
 
 DEFAULT_FONT_SIZE = 12
+DEFAULT_FONT_FAMILY = "Monospace"
+DEFAULT_FONT_WEIGHT = "normal"
 
 # Allowed ranges for integer settings (anything outside is clamped).
 _LIMITS = {
@@ -22,6 +24,8 @@ _LIMITS = {
 @dataclass
 class Settings:
     font_size: int = DEFAULT_FONT_SIZE
+    font_family: str = DEFAULT_FONT_FAMILY
+    font_weight: str = DEFAULT_FONT_WEIGHT
     word_wrap: bool = False
     dark_mode: bool = False
     show_status_bar: bool = True
@@ -41,6 +45,8 @@ class Settings:
             raw = data.get(field.name, default)
             if isinstance(default, bool):
                 value = raw if isinstance(raw, bool) else default
+            elif isinstance(default, str):
+                value = raw.strip() if isinstance(raw, str) and raw.strip() else default
             else:
                 value = raw if isinstance(raw, int) and not isinstance(raw, bool) else default
                 low, high = _LIMITS[field.name]

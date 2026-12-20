@@ -1,0 +1,22 @@
+app-id: org.slate.Slate
+runtime: org.gnome.Platform
+runtime-version: "47"
+sdk: org.gnome.Sdk
+command: slate
+finish-args:
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --share=ipc
+  - --filesystem=home
+  - --device=dri
+
+modules:
+  - name: slate
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-build-isolation --no-deps --prefix=/app .
+      - install -Dm644 data/org.slate.Slate.desktop /app/share/applications/org.slate.Slate.desktop
+      - install -Dm644 data/slate.png /app/share/icons/hicolor/256x256/apps/slate.png
+    sources:
+      - type: dir
+        path: ..

@@ -40,6 +40,7 @@ class NotepadWindow(Gtk.ApplicationWindow):
         self._autosave_source = 0
 
         self.set_default_size(settings.window_width, settings.window_height)
+        self.set_icon_name("slate")
         if settings.window_maximized:
             self.maximize()
 
@@ -53,13 +54,29 @@ class NotepadWindow(Gtk.ApplicationWindow):
         self._apply_font()
         Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", settings.dark_mode)
 
-        # Notebook of tabs, with a "+" button.
-        self.notebook = Gtk.Notebook(scrollable=True, show_border=False, hexpand=True, vexpand=True)
+        # HeaderBar with tabs on the same line as the window close button.
+        header = Gtk.HeaderBar(show_title_buttons=True)
+        self.tab_strip = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        tab_scroller = Gtk.ScrolledWindow(
+            vscrollbar_policy=Gtk.PolicyType.NEVER,
+            hscrollbar_policy=Gtk.PolicyType.AUTOMATIC,
+            propagate_natural_width=True,
+            hexpand=True,
+        )
+        tab_scroller.set_child(self.tab_strip)
         new_button = Gtk.Button.new_from_icon_name("list-add-symbolic")
         new_button.set_has_frame(False)
         new_button.set_tooltip_text("New tab (Ctrl+T)")
         new_button.connect("clicked", lambda *_: self.new_tab())
-        self.notebook.set_action_widget(new_button, Gtk.PackType.END)
+
+        tab_bar_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4, hexpand=True)
+        tab_bar_box.append(tab_scroller)
+        tab_bar_box.append(new_button)
+        header.set_title_widget(tab_bar_box)
+        self.set_titlebar(header)
+
+        # Hidden-tab Notebook holds the editor pages.
+        self.notebook = Gtk.Notebook(show_tabs=False, show_border=False, hexpand=True, vexpand=True)
         self.notebook.connect("switch-page", self._on_switch_page)
         self.notebook.connect("page-reordered", lambda *_: self.save_session())
 
@@ -128,7 +145,13 @@ class NotepadWindow(Gtk.ApplicationWindow):
         tab.untitled_number = self._next_untitled_number()
         tab.view.set_wrap_mode(self._wrap_mode())
         tab.apply_scheme(self._scheme())
-        tab.tab_label = TabLabel(tab, self.close_tab)
+        tab.tab_label = TabLabel(
+            tab,
+            self.close_tab,
+            on_select=self.show_tab,
+            on_reorder=self._reorder_tab,
+        )
+        self.tab_strip.append(tab.tab_label)
 
         wheel = Gtk.EventControllerScroll.new(Gtk.EventControllerScrollFlags.VERTICAL)
         wheel.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -140,8 +163,7 @@ class NotepadWindow(Gtk.ApplicationWindow):
         tab.buffer.connect("changed", self._on_cursor_moved_or_changed, tab)
         tab.search_context.connect("notify::occurrences-count", self._on_occurrences, tab)
 
-        self.notebook.append_page(tab, tab.tab_label)
-        self.notebook.set_tab_reorderable(tab, True)
+        self.notebook.append_page(tab, None)
         return tab
 
     def new_tab(self) -> EditorTab:
@@ -155,9 +177,27 @@ class NotepadWindow(Gtk.ApplicationWindow):
 
     def _remove_tab(self, tab: EditorTab) -> None:
         self.recovery.remove(tab.tab_id)
+        if tab.tab_label is not None:
+            self.tab_strip.remove(tab.tab_label)
         self.notebook.remove_page(self.notebook.page_num(tab))
         if self.notebook.get_n_pages() == 0:
             self.new_tab()  # the window always keeps at least one tab
+        self.save_session()
+
+    def _reorder_tab(self, source_tab: EditorTab, target_tab: EditorTab) -> None:
+        target_idx = self.notebook.page_num(target_tab)
+        if target_idx < 0:
+            return
+        self.notebook.reorder_child(source_tab, target_idx)
+        if source_tab.tab_label is not None and target_tab.tab_label is not None:
+            self.tab_strip.remove(source_tab.tab_label)
+            tabs = self.tabs()
+            new_idx = tabs.index(source_tab)
+            if new_idx == 0:
+                self.tab_strip.prepend(source_tab.tab_label)
+            else:
+                prev_label = tabs[new_idx - 1].tab_label
+                self.tab_strip.insert_child_after(source_tab.tab_label, prev_label)
         self.save_session()
 
     def _cycle_tab(self, step: int) -> None:
@@ -168,6 +208,9 @@ class NotepadWindow(Gtk.ApplicationWindow):
     # ========================================================== signal handlers
     def _on_switch_page(self, _notebook: Gtk.Notebook, page: EditorTab, _number: int) -> None:
         # Emitted *before* the switch completes, so use `page`, not current_tab().
+        for tab in self.tabs():
+            if tab.tab_label is not None:
+                tab.tab_label.set_active(tab is page)
         self.update_title(page)
         self.update_status(page)
         self.findbar.update_count(page)
@@ -639,8 +682,82 @@ class NotepadWindow(Gtk.ApplicationWindow):
             "oblivion" if dark else "classic"
         )
 
+    def _apply_pango_font(self, desc: Pango.FontDescription) -> None:
+        family = desc.get_family()
+        if family:
+            self.settings.font_family = family
+        size = desc.get_size()
+        if size > 0:
+            self.settings.font_size = max(6, min(60, int(round(size / Pango.SCALE))))
+        weight = desc.get_weight()
+        self.settings.font_weight = str(int(weight)) if weight else "normal"
+        self._apply_font()
+        self.settings.save()
+        self.update_status()
+
+    def _choose_font(self) -> None:
+        desc = Pango.FontDescription()
+        desc.set_family(self.settings.font_family)
+        desc.set_size(self.settings.font_size * Pango.SCALE)
+        if self.settings.font_weight.isdigit():
+            desc.set_weight(Pango.Weight(int(self.settings.font_weight)))
+
+        if hasattr(Gtk, "FontDialog"):
+            dialog = Gtk.FontDialog(title="Choose Font")
+
+            def on_done(dlg: Gtk.FontDialog, result: Gio.AsyncResult) -> None:
+                try:
+                    chosen = dlg.choose_font_finish(result)
+                except GLib.Error:
+                    return
+                if chosen is not None:
+                    self._apply_pango_font(chosen)
+
+            dialog.choose_font(self, desc, None, on_done)
+        else:
+            dialog = Gtk.FontChooserDialog(title="Choose Font", transient_for=self, modal=True)
+            dialog.set_font_desc(desc)
+
+            def on_response(dlg: Gtk.FontChooserDialog, response: int) -> None:
+                if response == Gtk.ResponseType.OK:
+                    chosen = dlg.get_font_desc()
+                    if chosen is not None:
+                        self._apply_pango_font(chosen)
+                dlg.destroy()
+
+            dialog.connect("response", on_response)
+            dialog.present()
+
     def _apply_font(self) -> None:
-        css = f"textview {{ font-size: {self.settings.font_size}pt; }}"
+        family = self.settings.font_family.replace('"', "")
+        weight = self.settings.font_weight
+        css = (
+            f'textview {{ font-family: "{family}"; font-weight: {weight}; '
+            f"font-size: {self.settings.font_size}pt; }}\n"
+            "headerbar {\n"
+            "  min-height: 40px;\n"
+            "  padding: 2px 6px;\n"
+            "  border-bottom: 1px solid alpha(currentColor, 0.08);\n"
+            "}\n"
+            "menubar {\n"
+            "  padding: 2px 6px;\n"
+            "  border-bottom: 1px solid alpha(currentColor, 0.08);\n"
+            "}\n"
+            ".tab-pill {\n"
+            "  padding: 5px 12px;\n"
+            "  border-radius: 6px;\n"
+            "  opacity: 0.72;\n"
+            "}\n"
+            ".tab-pill:hover {\n"
+            "  background-color: alpha(currentColor, 0.08);\n"
+            "  opacity: 0.95;\n"
+            "}\n"
+            ".tab-pill.active-tab {\n"
+            "  background-color: alpha(currentColor, 0.14);\n"
+            "  font-weight: 600;\n"
+            "  opacity: 1.0;\n"
+            "}\n"
+        )
         if hasattr(self.css, "load_from_string"):
             self.css.load_from_string(css)
         else:
@@ -738,6 +855,13 @@ class NotepadWindow(Gtk.ApplicationWindow):
             lambda t: t.buffer.select_range(t.buffer.get_start_iter(), t.buffer.get_end_iter()),
         )
         self._add_action("find", self.show_find)
+        self._add_action("find_next", lambda: self.findbar.find_next())
+        self._add_action("find_prev", lambda: self.findbar.find_prev())
+        self._add_action("choose_font", self._choose_font)
+        self._add_tab_action("bold", lambda t: t.toggle_format("bold"))
+        self._add_tab_action("italic", lambda t: t.toggle_format("italic"))
+        self._add_tab_action("underline", lambda t: t.toggle_format("underline"))
+        self._add_tab_action("strikethrough", lambda t: t.toggle_format("strikethrough"))
         self._add_tab_action("goto", self.show_goto)
         self._add_tab_action("time_date", self._insert_time_date)
 
@@ -781,9 +905,22 @@ class NotepadWindow(Gtk.ApplicationWindow):
             ("Time/Date", "win.time_date")]))
         menubar.append_submenu("Edit", edit_menu)
 
+        format_menu = Gio.Menu()
+        format_menu.append_section(None, section([
+            ("Bold", "win.bold"),
+            ("Italic", "win.italic"),
+            ("Underline", "win.underline"),
+            ("Strikethrough", "win.strikethrough"),
+        ]))
+        format_menu.append_section(None, section([
+            ("Font...", "win.choose_font"),
+            ("Word Wrap", "win.wrap"),
+        ]))
+        menubar.append_submenu("Format", format_menu)
+
         view_menu = Gio.Menu()
         view_menu.append_section(None, section([
-            ("Word Wrap", "win.wrap"), ("Status Bar", "win.status_bar"),
+            ("Status Bar", "win.status_bar"),
             ("Dark Mode", "win.dark"),
             ("Remember Unsaved Tabs on Quit", "win.keep_unsaved")]))
         view_menu.append_section(None, section([

@@ -26,6 +26,7 @@ detect = ["chardet>=5"]          # better encoding detection for legacy files
 dev = ["ruff>=0.5", "pytest>=7"]
 
 [project.scripts]
+slate = "pynotepad.__main__:main"
 pynotepad = "pynotepad.__main__:main"
 
 [tool.setuptools.packages.find]

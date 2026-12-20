@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Slate
+Comment=Fast, no-nonsense plain-text editor
+Exec=slate %F
+Icon=slate
+Terminal=false
+Type=Application
+Categories=Utility;TextEditor;
+MimeType=text/plain;
+StartupNotify=true
+StartupWMClass=org.slate.Slate

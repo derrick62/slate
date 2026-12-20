@@ -9,7 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("GtkSource", "5")
-from gi.repository import GLib, Gtk, GtkSource, Pango
+from gi.repository import Gdk, GLib, Gtk, GtkSource, Pango
 
 from .diskwatch import FileSignature
 
@@ -35,13 +35,15 @@ class EditorTab(Gtk.ScrolledWindow):
         self.buffer = GtkSource.Buffer()
         self.view = GtkSource.View(
             buffer=self.buffer,
-            monospace=True,
+            monospace=False,
             show_line_numbers=False,
             highlight_current_line=False,
-            auto_indent=True,
+            auto_indent=False,
             tab_width=4,
-            top_margin=4,
-            left_margin=6,
+            top_margin=14,
+            bottom_margin=14,
+            left_margin=18,
+            right_margin=18,
         )
         self.set_child(self.view)
 
@@ -49,7 +51,25 @@ class EditorTab(Gtk.ScrolledWindow):
         self.search_context = GtkSource.SearchContext.new(self.buffer, search_settings)
         self.search_context.set_highlight(True)
 
+        self.buffer.create_tag("bold", weight=Pango.Weight.BOLD)
+        self.buffer.create_tag("italic", style=Pango.Style.ITALIC)
+        self.buffer.create_tag("underline", underline=Pango.Underline.SINGLE)
+        self.buffer.create_tag("strikethrough", strikethrough=True)
+
         self.buffer.connect("changed", self._on_changed)
+
+    def toggle_format(self, tag_name: str) -> None:
+        bounds = self.buffer.get_selection_bounds()
+        if not bounds:
+            return
+        start, end = bounds
+        tag = self.buffer.get_tag_table().lookup(tag_name)
+        if tag is None:
+            return
+        if start.has_tag(tag):
+            self.buffer.remove_tag(tag, start, end)
+        else:
+            self.buffer.apply_tag(tag, start, end)
 
     # ------------------------------------------------------------------ state
     def display_name(self) -> str:
@@ -133,19 +153,71 @@ class EditorTab(Gtk.ScrolledWindow):
 
 
 class TabLabel(Gtk.Box):
-    """The title shown on a notebook tab: a name, a modified dot and a close button."""
+    """The headerbar tab pill: a clearly visible title, modified dot, and close button."""
 
-    def __init__(self, tab: EditorTab, on_close: Callable[[EditorTab], None]) -> None:
-        super().__init__(spacing=4)
-        self._label = Gtk.Label(ellipsize=Pango.EllipsizeMode.END, max_width_chars=24)
+    def __init__(
+        self,
+        tab: EditorTab,
+        on_close: Callable[[EditorTab], None],
+        on_select: Callable[[EditorTab], None] | None = None,
+        on_reorder: Callable[[EditorTab, EditorTab], None] | None = None,
+    ) -> None:
+        super().__init__(spacing=6)
+        self.add_css_class("tab-pill")
+        self._tab = tab
+        self._on_reorder = on_reorder
+        self._label = Gtk.Label(
+            ellipsize=Pango.EllipsizeMode.END,
+            width_chars=12,
+            max_width_chars=32,
+            xalign=0.0,
+            hexpand=True,
+        )
         close = Gtk.Button.new_from_icon_name("window-close-symbolic")
         close.set_has_frame(False)
         close.set_focus_on_click(False)
         close.set_tooltip_text("Close tab (Ctrl+W)")
         close.connect("clicked", lambda *_: on_close(tab))
+
+        if on_select is not None:
+            click = Gtk.GestureClick.new()
+            click.set_button(1)
+            click.connect("pressed", lambda *_: on_select(tab))
+            self._label.add_controller(click)
+
+        middle_click = Gtk.GestureClick.new()
+        middle_click.set_button(2)
+        middle_click.connect("pressed", lambda *_: on_close(tab))
+        self.add_controller(middle_click)
+
+        if on_reorder is not None:
+            drag = Gtk.DragSource.new()
+            drag.set_actions(Gdk.DragAction.MOVE)
+            drag.connect("prepare", self._on_drag_prepare)
+            self.add_controller(drag)
+
+            drop = Gtk.DropTarget.new(TabLabel, Gdk.DragAction.MOVE)
+            drop.connect("drop", self._on_drop)
+            self.add_controller(drop)
+
         self.append(self._label)
         self.append(close)
         self.refresh(tab)
+
+    def _on_drag_prepare(self, _source: Gtk.DragSource, _x: float, _y: float) -> Gdk.ContentProvider:
+        return Gdk.ContentProvider.new_for_value(self)
+
+    def _on_drop(self, _drop: Gtk.DropTarget, value: object, _x: float, _y: float) -> bool:
+        if isinstance(value, TabLabel) and value is not self and self._on_reorder is not None:
+            self._on_reorder(value._tab, self._tab)
+            return True
+        return False
+
+    def set_active(self, active: bool) -> None:
+        if active:
+            self.add_css_class("active-tab")
+        else:
+            self.remove_css_class("active-tab")
 
     def refresh(self, tab: EditorTab) -> None:
         dot = "\u2022 " if tab.is_modified() else ""

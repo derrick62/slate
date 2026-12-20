@@ -23,6 +23,11 @@ ACCELERATORS = {
     "win.quit": ["<Ctrl>q"],
     "win.redo": ["<Ctrl>y"],  # Ctrl+Z / Ctrl+Shift+Z are handled by GtkSourceView itself
     "win.find": ["<Ctrl>f", "<Ctrl>h"],
+    "win.find_next": ["F3"],
+    "win.find_prev": ["<Shift>F3"],
+    "win.bold": ["<Ctrl>b"],
+    "win.italic": ["<Ctrl>i"],
+    "win.underline": ["<Ctrl>u"],
     "win.goto": ["<Ctrl>g"],
     "win.time_date": ["F5"],
     "win.zoom_in": ["<Ctrl>plus", "<Ctrl>equal", "<Ctrl>KP_Add"],
