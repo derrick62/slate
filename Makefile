@@ -24,8 +24,8 @@ check: lint test
 	$(PYTHON) -m compileall -q src
 
 desktop:
-	install -Dm644 data/org.slate.PyNotepad.desktop \
-	  $(HOME)/.local/share/applications/org.slate.PyNotepad.desktop
+	install -Dm644 data/org.slate.Slate.desktop \
+	  $(HOME)/.local/share/applications/org.slate.Slate.desktop
 	-update-desktop-database $(HOME)/.local/share/applications
 
 clean:
