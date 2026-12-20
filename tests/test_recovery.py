@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pynotepad.recovery import RecoveryStore, Snapshot
+from slate.recovery import RecoveryStore, Snapshot
 
 
 class RecoveryStoreTests(unittest.TestCase):

@@ -71,6 +71,38 @@ class EditorTab(Gtk.ScrolledWindow):
         else:
             self.buffer.apply_tag(tag, start, end)
 
+    def export_format_spans(self) -> list[tuple[str, int, int]]:
+        """Return [(tag_name, start_offset, end_offset), ...] for inline formatting."""
+        spans: list[tuple[str, int, int]] = []
+        table = self.buffer.get_tag_table()
+        for name in ("bold", "italic", "underline", "strikethrough"):
+            tag = table.lookup(name)
+            if tag is None:
+                continue
+            it = self.buffer.get_start_iter()
+            while not it.is_end():
+                if it.starts_tag(tag):
+                    start_off = it.get_offset()
+                    end_it = it.copy()
+                    if end_it.forward_to_tag_toggle(tag):
+                        spans.append((name, start_off, end_it.get_offset()))
+                        it = end_it
+                        continue
+                if not it.forward_to_tag_toggle(tag):
+                    break
+        return spans
+
+    def apply_format_spans(self, spans: list[tuple[str, int, int]]) -> None:
+        """Apply previously exported inline formatting spans to the buffer."""
+        table = self.buffer.get_tag_table()
+        for name, start_off, end_off in spans:
+            tag = table.lookup(name)
+            if tag is None:
+                continue
+            start = self.buffer.get_iter_at_offset(start_off)
+            end = self.buffer.get_iter_at_offset(end_off)
+            self.buffer.apply_tag(tag, start, end)
+
     # ------------------------------------------------------------------ state
     def display_name(self) -> str:
         if self.path:

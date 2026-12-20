@@ -28,7 +28,7 @@ def atomic_write_bytes(path: str | os.PathLike[str], data: bytes) -> None:
     target = os.path.realpath(path)
     directory = os.path.dirname(target) or "."
     try:
-        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".pynotepad-", suffix=".tmp")
+        fd, tmp = tempfile.mkstemp(dir=directory, prefix=".slate-", suffix=".tmp")
     except OSError:
         _write_in_place(target, data)
         return

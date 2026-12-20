@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pynotepad.diskwatch import DiskState, FileSignature, compare, signature
+from slate.diskwatch import DiskState, FileSignature, compare, signature
 
 
 class SignatureTests(unittest.TestCase):

@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pynotepad"
+name = "slate"
 version = "0.3.0"
-description = "A fast, no-nonsense Notepad-style text editor for Linux (Python + GTK 4)"
+description = "A fast, no-nonsense plain-text editor for Linux (Python + GTK 4)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -26,8 +26,7 @@ detect = ["chardet>=5"]          # better encoding detection for legacy files
 dev = ["ruff>=0.5", "pytest>=7"]
 
 [project.scripts]
-slate = "pynotepad.__main__:main"
-pynotepad = "pynotepad.__main__:main"
+slate = "slate.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

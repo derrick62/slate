@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pynotepad import document
-from pynotepad.document import apply_eol, detect_eol, normalize_newlines
+from slate import document
+from slate.document import apply_eol, detect_eol, normalize_newlines
 
 
 class LineEndingTests(unittest.TestCase):

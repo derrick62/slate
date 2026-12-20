@@ -10,7 +10,7 @@ environment variable REQUIRE_GTK=1 is set (CI does this), in which case a missin
 GTK is a failure, so the suite can never pass by silently skipping everything.
 
 Every test gets its own temporary XDG config/data directories, so nothing here
-touches the real ~/.config/pynotepad.
+touches the real ~/.config/slate.
 """
 import os
 import re
@@ -43,11 +43,11 @@ if PROBLEM and os.environ.get("REQUIRE_GTK"):
 if PROBLEM is None:
     from gi.repository import Gio, GLib, Gtk
 
-    from pynotepad import dialogs
-    from pynotepad.recovery import RecoveryStore
-    from pynotepad.session import Session
-    from pynotepad.settings import DEFAULT_FONT_SIZE, Settings
-    from pynotepad.window import NotepadWindow
+    from slate import dialogs
+    from slate.recovery import RecoveryStore
+    from slate.session import Session
+    from slate.settings import DEFAULT_FONT_SIZE, Settings
+    from slate.window import NotepadWindow
 
 
 def pump():
@@ -92,7 +92,7 @@ class GtkSmokeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = Gtk.Application(
-            application_id="org.pynotepad.Tests", flags=Gio.ApplicationFlags.NON_UNIQUE
+            application_id="org.slate.Tests", flags=Gio.ApplicationFlags.NON_UNIQUE
         )
         cls.app.register(None)
 
@@ -141,7 +141,7 @@ class GtkSmokeTest(unittest.TestCase):
         self.assertEqual(w.get_title(), "Untitled - PyNotepad")
 
     def test_every_menu_item_and_shortcut_has_an_action(self):
-        from pynotepad.app import ACCELERATORS
+        from slate.app import ACCELERATORS
 
         w = self.make_window()
         names = menu_action_names(w._build_menu())

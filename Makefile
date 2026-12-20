@@ -3,7 +3,7 @@ PYTHON ?= python3
 .PHONY: run test smoke lint format check desktop clean
 
 run:
-	PYTHONPATH=src $(PYTHON) -m pynotepad
+	PYTHONPATH=src $(PYTHON) -m slate
 
 # GTK-free core tests (the GTK smoke tests are skipped when GTK/display are missing)
 test:
@@ -24,8 +24,8 @@ check: lint test
 	$(PYTHON) -m compileall -q src
 
 desktop:
-	install -Dm644 data/org.pynotepad.PyNotepad.desktop \
-	  $(HOME)/.local/share/applications/org.pynotepad.PyNotepad.desktop
+	install -Dm644 data/org.slate.PyNotepad.desktop \
+	  $(HOME)/.local/share/applications/org.slate.PyNotepad.desktop
 	-update-desktop-database $(HOME)/.local/share/applications
 
 clean:

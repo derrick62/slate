@@ -5,9 +5,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from pynotepad import paths
-from pynotepad.session import Session, SessionTab
-from pynotepad.settings import DEFAULT_FONT_SIZE, Settings
+from slate import paths
+from slate.session import Session, SessionTab
+from slate.settings import DEFAULT_FONT_SIZE, Settings
 
 
 class TempDirCase(unittest.TestCase):
@@ -117,13 +117,13 @@ class PathsTests(unittest.TestCase):
     def test_xdg_variables_are_honoured(self):
         env = {"XDG_CONFIG_HOME": "/tmp/cfg", "XDG_DATA_HOME": "/tmp/data"}
         with mock.patch.dict(os.environ, env):
-            self.assertEqual(paths.settings_file(), Path("/tmp/cfg/pynotepad/settings.json"))
-            self.assertEqual(paths.session_file(), Path("/tmp/cfg/pynotepad/session.json"))
-            self.assertEqual(paths.recovery_dir(), Path("/tmp/data/pynotepad/recovery"))
+            self.assertEqual(paths.settings_file(), Path("/tmp/cfg/slate/settings.json"))
+            self.assertEqual(paths.session_file(), Path("/tmp/cfg/slate/session.json"))
+            self.assertEqual(paths.recovery_dir(), Path("/tmp/data/slate/recovery"))
 
     def test_relative_xdg_values_are_ignored(self):
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": "relative/dir"}):
-            self.assertEqual(paths.config_dir(), Path.home() / ".config" / "pynotepad")
+            self.assertEqual(paths.config_dir(), Path.home() / ".config" / "slate")
 
 
 if __name__ == "__main__":

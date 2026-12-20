@@ -1,4 +1,4 @@
-"""Entry point: ``python -m pynotepad [file ...]`` or the ``pynotepad`` command."""
+"""Entry point: ``python -m slate [file ...]`` or the ``slate`` command."""
 from __future__ import annotations
 
 import logging

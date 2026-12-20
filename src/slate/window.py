@@ -835,13 +835,38 @@ class NotepadWindow(Gtk.ApplicationWindow):
         action.connect("activate", activate)
         self.add_action(action)
 
+    def _new_window(self) -> None:
+        win = NotepadWindow(self.get_application(), Settings.load(), RecoveryStore())
+        win.new_tab()
+        win.present()
+
+    def _print_tab(self, tab: EditorTab) -> None:
+        op = Gtk.PrintOperation()
+        compositor = GtkSource.PrintCompositor.new_from_view(tab.view)
+
+        def on_begin_print(operation: Gtk.PrintOperation, context: Gtk.PrintContext) -> None:
+            while not compositor.paginate(context):
+                pass
+            operation.set_n_pages(compositor.get_n_pages())
+
+        def on_draw_page(
+            _operation: Gtk.PrintOperation, context: Gtk.PrintContext, page_nr: int
+        ) -> None:
+            compositor.draw_page(context, page_nr)
+
+        op.connect("begin-print", on_begin_print)
+        op.connect("draw-page", on_draw_page)
+        op.run(Gtk.PrintOperationAction.PRINT_DIALOG, self)
+
     def _setup_actions(self) -> None:
         s = self.settings
         self._add_action("new_tab", self.new_tab)
+        self._add_action("new_window", self._new_window)
         self._add_action("open", self.open_dialog)
         self._add_tab_action("save", self.save_tab)
         self._add_tab_action("save_as", self.save_tab_as)
         self._add_action("save_all", self.save_all)
+        self._add_tab_action("print", self._print_tab)
         self._add_tab_action("close_tab", self.close_tab)
         self._add_action("quit", self.close)
 
@@ -888,9 +913,10 @@ class NotepadWindow(Gtk.ApplicationWindow):
 
         file_menu = Gio.Menu()
         file_menu.append_section(None, section([
-            ("New Tab", "win.new_tab"), ("Open...", "win.open")]))
+            ("New Tab", "win.new_tab"), ("New Window", "win.new_window"), ("Open...", "win.open")]))
         file_menu.append_section(None, section([
-            ("Save", "win.save"), ("Save As...", "win.save_as"), ("Save All", "win.save_all")]))
+            ("Save", "win.save"), ("Save As...", "win.save_as"), ("Save All", "win.save_all"),
+            ("Print...", "win.print")]))
         file_menu.append_section(None, section([
             ("Close Tab", "win.close_tab"), ("Quit", "win.quit")]))
         menubar.append_submenu("File", file_menu)

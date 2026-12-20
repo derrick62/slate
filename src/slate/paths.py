@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-_DIR_NAME = "pynotepad"
+_DIR_NAME = "slate"
 
 
 def _xdg(variable: str, fallback: str) -> Path:
@@ -19,12 +19,12 @@ def _xdg(variable: str, fallback: str) -> Path:
 
 
 def config_dir() -> Path:
-    """``~/.config/pynotepad`` (honours ``XDG_CONFIG_HOME``)."""
+    """``~/.config/slate`` (honours ``XDG_CONFIG_HOME``)."""
     return _xdg("XDG_CONFIG_HOME", ".config") / _DIR_NAME
 
 
 def data_dir() -> Path:
-    """``~/.local/share/pynotepad`` (honours ``XDG_DATA_HOME``)."""
+    """``~/.local/share/slate`` (honours ``XDG_DATA_HOME``)."""
     return _xdg("XDG_DATA_HOME", ".local/share") / _DIR_NAME
 
 

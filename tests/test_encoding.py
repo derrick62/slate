@@ -2,8 +2,8 @@ import codecs
 import unittest
 from unittest import mock
 
-from pynotepad import encoding
-from pynotepad.encoding import BinaryFileError, detect_and_decode, display_name, encode
+from slate import encoding
+from slate.encoding import BinaryFileError, detect_and_decode, display_name, encode
 
 
 class DetectAndDecodeTests(unittest.TestCase):

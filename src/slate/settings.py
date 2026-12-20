@@ -1,4 +1,4 @@
-"""User settings stored in ``~/.config/pynotepad/settings.json``."""
+"""User settings stored in ``~/.config/slate/settings.json``."""
 from __future__ import annotations
 
 import os

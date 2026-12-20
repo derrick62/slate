@@ -15,10 +15,12 @@ from .window import NotepadWindow
 
 ACCELERATORS = {
     "win.new_tab": ["<Ctrl>t", "<Ctrl>n"],
+    "win.new_window": ["<Ctrl><Shift>n"],
     "win.open": ["<Ctrl>o"],
     "win.save": ["<Ctrl>s"],
     "win.save_as": ["<Ctrl><Shift>s"],
     "win.save_all": ["<Ctrl><Alt>s"],
+    "win.print": ["<Ctrl>p"],
     "win.close_tab": ["<Ctrl>w"],
     "win.quit": ["<Ctrl>q"],
     "win.redo": ["<Ctrl>y"],  # Ctrl+Z / Ctrl+Shift+Z are handled by GtkSourceView itself
@@ -64,7 +66,7 @@ class NotepadApp(Gtk.Application):
     def do_open(self, files, _n_files, _hint) -> None:
         """Files passed on the command line (or by the file manager) open as tabs.
 
-        Because the application is single-instance, launching ``pynotepad file``
+        Because the application is single-instance, launching ``slate file``
         while it is already running opens a new tab in the existing window.
         """
         window = self._ensure_window()

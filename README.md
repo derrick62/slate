@@ -1,15 +1,16 @@
-# PyNotepad
+# Slate
 
-A fast, no-nonsense Notepad-style text editor for Linux, written in Python with
-GTK 4 and GtkSourceView 5. It keeps what makes Notepad good (instant start, plain text,
-almost no UI to learn) and adds the things you actually miss: tabs, session restore,
-crash recovery and sane encoding handling.
+A fast, no-nonsense plain-text editor for Linux, written in Python with
+GTK 4 and GtkSourceView 5. It keeps what makes classic Notepad great (instant start,
+clean UI, zero clutter) and adds the things you actually miss: headerbar tabs,
+session restore, crash recovery, inline formatting, and sane encoding handling.
 
 ## Features
 
-- **Tabs**, drag-and-drop to open, single instance (`pynotepad file` opens a tab in the running window)
-- **Find / Replace** bar with *highlight all matches*, live match count, match-case and Replace All (one undo step)
-- **Go To Line**, **Time/Date (F5)**, word wrap, zoom (Ctrl +/-/0 or Ctrl + mouse wheel), dark mode, toggleable status bar
+- **Headerbar tabs:** tabs sit on the same line as the window close button, with drag-to-reorder, middle-click to close, `Ctrl+Tab` / `Ctrl+Shift+Tab` cycling, drag-and-drop to open, and single instance (`slate file` opens a tab in the running window)
+- **Find / Replace** bar with *highlight all matches*, live match count, `F3` / `Shift+F3` navigation, match-case, and Replace All (one undo step)
+- **Formatting:** Bold (`Ctrl+B`), Italic (`Ctrl+I`), Underline (`Ctrl+U`), Strikethrough, **Format > Font...** picker, word wrap, zoom (`Ctrl +/-/0` or `Ctrl` + mouse wheel), dark mode, toggleable status bar
+- **Go To Line** (`Ctrl+G`), **Time/Date** (`F5`), **Print** (`Ctrl+P`), **New Window** (`Ctrl+Shift+N`)
 - **Status bar:** line/column, character count, zoom, line ending (LF/CRLF/CR), encoding
 - **Session restore:** open files, the active tab and cursor positions come back on launch
 - **Unsaved work is never lost:** quit without prompts and your unsaved tabs (even untitled ones) come back, in order,
@@ -19,7 +20,6 @@ crash recovery and sane encoding handling.
 - **Safe saving:** atomic writes (temp file + rename), permissions and symlinks preserved
 - **Encoding aware:** BOMs, UTF-8, UTF-16/32, optional `chardet` detection, Windows-1252 fallback.
   The original encoding, BOM and line endings are written back on save
-- Syntax highlighting chosen from the file name, line numbers, current-line highlight
 
 ## Install (Kali / Debian / Ubuntu)
 
@@ -30,7 +30,7 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-gtksource-5 python3-chardet
 Run straight from the source tree:
 
 ```bash
-make run                      # or: PYTHONPATH=src python3 -m pynotepad [file ...]
+make run                      # or: PYTHONPATH=src python3 -m slate [file ...]
 ```
 
 Install as a command (PyGObject must come from apt, hence `--system-site-packages`):
@@ -73,9 +73,9 @@ fails the build instead of quietly skipping the tests.
 
 | What | Location |
 |---|---|
-| Settings | `~/.config/pynotepad/settings.json` |
-| Session (open files) | `~/.config/pynotepad/session.json` |
-| Crash-recovery snapshots | `~/.local/share/pynotepad/recovery/` |
+| Settings | `~/.config/slate/settings.json` |
+| Session (open files) | `~/.config/slate/session.json` |
+| Crash-recovery snapshots | `~/.local/share/slate/recovery/` |
 
 `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured. Settings are plain JSON and are
 validated on load (a hand-edit with a bad value falls back to the default for that key):
@@ -126,7 +126,7 @@ Your own saves don't count as external changes.
 ## Project layout
 
 ```
-src/pynotepad/
+src/slate/
   __main__.py   entry point, friendly error if GTK is missing
   app.py        Gtk.Application: single instance, shortcuts, startup restore
   window.py     main window: tabs, menus, status bar, save/close flows, autosave

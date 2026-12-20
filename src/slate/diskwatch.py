@@ -33,7 +33,7 @@ def compare(known: FileSignature | None, current: FileSignature | None) -> DiskS
     """Compare what we last saw with what is on disk now.
 
     ``known`` is None for a file that did not exist when the tab was opened
-    (``pynotepad newfile.txt``); if it has appeared since, that counts as a change.
+    (``slate newfile.txt``); if it has appeared since, that counts as a change.
     """
     if current is None:
         return DiskState.DELETED if known is not None else DiskState.UNCHANGED
