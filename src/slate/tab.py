@@ -203,7 +203,6 @@ class TabLabel(Gtk.Box):
             width_chars=12,
             max_width_chars=32,
             xalign=0.0,
-            hexpand=True,
         )
         close = Gtk.Button.new_from_icon_name("window-close-symbolic")
         close.set_has_frame(False)
